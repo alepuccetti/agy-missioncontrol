@@ -12,6 +12,7 @@ from typing import Any
 
 from agymissioncontrol.quota.locks import (
     get_shared_model_lock_details,
+    model_family_sort_key,
     resolve_quota_group,
 )
 from agymissioncontrol.quota.models import (
@@ -325,7 +326,7 @@ def _build_models_from_records(
         )
 
     models: dict[str, ModelQuota] = {}
-    for family, windows in grouped.items():
+    for family, windows in sorted(grouped.items(), key=lambda item: model_family_sort_key(item[0])):
         five_hour = windows.get("five_hour")
         weekly = windows.get("weekly")
         rolling_pct = five_hour.remaining_pct if five_hour is not None else 100.0

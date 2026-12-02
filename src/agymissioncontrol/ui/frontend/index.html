@@ -192,15 +192,15 @@
           </template>
 
           <div x-show="chartSeries.length > 0">
-            <svg class="trend-chart" viewBox="0 0 800 200" role="img" aria-label="Historical quota remaining percentage chart">
-              <g stroke="#2d3139" stroke-width="1">
+            <svg class="trend-chart" viewBox="0 0 800 224" role="img" aria-label="Historical quota remaining percentage chart">
+              <g stroke="var(--border-subtle, #2d3139)" stroke-width="1">
                 <line x1="44" y1="14" x2="780" y2="14" />
                 <line x1="44" y1="56" x2="780" y2="56" />
                 <line x1="44" y1="98" x2="780" y2="98" />
                 <line x1="44" y1="140" x2="780" y2="140" />
                 <line x1="44" y1="182" x2="780" y2="182" />
               </g>
-              <g fill="#64748b" font-size="10" font-family="monospace">
+              <g fill="var(--text-muted, #64748b)" font-size="10" font-family="monospace">
                 <text x="6" y="18">100%</text>
                 <text x="12" y="60">75%</text>
                 <text x="12" y="102">50%</text>
@@ -214,8 +214,8 @@
               <template x-for="series in chartSeries" :key="'legend-' + series.key">
                 <span class="legend-item">
                   <span
-                    class="legend-swatch"
-                    :style="`background-color: ${series.color}; opacity: ${series.dashed ? 0.65 : 1}`"
+                    :class="series.dashed ? 'legend-swatch legend-swatch-dashed' : 'legend-swatch'"
+                    :style="`color: ${series.color}`"
                   ></span>
                   <span x-text="`${series.modelFamily} · ${series.limitType}`"></span>
                 </span>

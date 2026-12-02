@@ -430,8 +430,8 @@ body {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  aspect-ratio: 4 / 1;
-  min-block-size: 11rem;
+  aspect-ratio: 800 / 224;
+  min-block-size: 12.5rem;
   background-color: var(--bg-base);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -453,9 +453,17 @@ body {
 }
 
 .legend-swatch {
-  inline-size: 0.75rem;
+  inline-size: 1rem;
   block-size: 0.1875rem;
   border-radius: 999px;
+  background-color: currentColor;
+}
+
+.legend-swatch-dashed {
+  background-color: transparent;
+  block-size: 0;
+  border-block-end: 0.1875rem dashed currentColor;
+  border-radius: 0;
 }
 
 .split-grid {

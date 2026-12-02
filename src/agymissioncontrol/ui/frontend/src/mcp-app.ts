@@ -5,13 +5,17 @@ import {
   applyHostStyleVariables,
 } from "@modelcontextprotocol/ext-apps";
 import {
+  CHART_BOTTOM_PAD,
+  CHART_TOP_PAD,
+  CHART_X_AXIS_LABEL_Y,
   type CockpitSnapshot,
   type QuotaHistoryPoint,
   type QuotaPoolStatus,
   REFRESH_INTERVAL_MS,
   type SessionRecord,
   type SharedLockRecord,
-  buildChartSeries,
+  buildChartData,
+  compareModelFamilies,
   computeKpis,
   formatDuration,
   formatPct,
@@ -120,10 +124,14 @@ function applyToolResult(result: McpToolResultLike): void {
     return;
   }
 
-  state.pools = unwrapArray<QuotaPoolStatus>(sc, "pools");
+  state.pools = unwrapArray<QuotaPoolStatus>(sc, "pools").sort((a, b) =>
+    compareModelFamilies(a.model_family, b.model_family),
+  );
   state.history = unwrapArray<QuotaHistoryPoint>(sc, "points");
   state.sessions = unwrapArray<SessionRecord>(sc, "sessions");
-  state.locks = unwrapArray<SharedLockRecord>(sc, "locks");
+  state.locks = unwrapArray<SharedLockRecord>(sc, "locks").sort((a, b) =>
+    compareModelFamilies(a.model, b.model),
+  );
   state.lastFetchedAt = new Date().toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
@@ -217,7 +225,7 @@ function renderChart(): void {
       ...state.pools.map((p) => p.model_family),
       ...state.history.map((h) => h.model_family),
     ]),
-  );
+  ).sort(compareModelFamilies);
 
   if (state.selectedPoolFilter !== "ALL" && !families.includes(state.selectedPoolFilter)) {
     state.selectedPoolFilter = "ALL";
@@ -236,7 +244,7 @@ function renderChart(): void {
   }
   selectEl.value = state.selectedPoolFilter;
 
-  const seriesList = buildChartSeries(state.history, state.selectedPoolFilter);
+  const chartData = buildChartData(state.history, state.selectedPoolFilter);
   const emptyEl = requireElement<HTMLElement>("chart-empty");
   const containerEl = requireElement<HTMLElement>("chart-container");
   const layerEl = document.getElementById("chart-series-layer");
@@ -249,7 +257,7 @@ function renderChart(): void {
   layerEl.replaceChildren();
   legendEl.replaceChildren();
 
-  if (seriesList.length === 0) {
+  if (chartData.series.length === 0) {
     emptyEl.hidden = false;
     containerEl.hidden = true;
     return;
@@ -258,7 +266,37 @@ function renderChart(): void {
   emptyEl.hidden = true;
   containerEl.hidden = false;
 
-  for (const series of seriesList) {
+  for (const tick of chartData.xTicks) {
+    const gridLine = document.createElementNS(SVG_NS, "line");
+    gridLine.setAttribute("x1", String(tick.x));
+    gridLine.setAttribute("y1", String(CHART_TOP_PAD));
+    gridLine.setAttribute("x2", String(tick.x));
+    gridLine.setAttribute("y2", String(CHART_BOTTOM_PAD));
+    gridLine.setAttribute("stroke", "var(--border-subtle, #2d3139)");
+    gridLine.setAttribute("stroke-width", "1");
+    gridLine.setAttribute("stroke-dasharray", "2 3");
+
+    const tickMark = document.createElementNS(SVG_NS, "line");
+    tickMark.setAttribute("x1", String(tick.x));
+    tickMark.setAttribute("y1", String(CHART_BOTTOM_PAD));
+    tickMark.setAttribute("x2", String(tick.x));
+    tickMark.setAttribute("y2", String(CHART_BOTTOM_PAD + 6));
+    tickMark.setAttribute("stroke", "var(--text-muted, #64748b)");
+    tickMark.setAttribute("stroke-width", "1");
+
+    const labelEl = document.createElementNS(SVG_NS, "text");
+    labelEl.setAttribute("x", String(tick.x));
+    labelEl.setAttribute("y", String(CHART_X_AXIS_LABEL_Y));
+    labelEl.setAttribute("text-anchor", tick.anchor);
+    labelEl.setAttribute("fill", "var(--text-muted, #64748b)");
+    labelEl.setAttribute("font-size", "10");
+    labelEl.setAttribute("font-family", "monospace");
+    labelEl.textContent = tick.label;
+
+    layerEl.append(gridLine, tickMark, labelEl);
+  }
+
+  for (const series of chartData.series) {
     const group = document.createElementNS(SVG_NS, "g");
     const polyline = document.createElementNS(SVG_NS, "polyline");
     polyline.setAttribute("fill", "none");
@@ -286,9 +324,8 @@ function renderChart(): void {
     const legendItem = document.createElement("span");
     legendItem.className = "legend-item";
     const swatch = document.createElement("span");
-    swatch.className = "legend-swatch";
-    swatch.style.backgroundColor = series.color;
-    swatch.style.opacity = series.dashed ? "0.65" : "1";
+    swatch.className = series.dashed ? "legend-swatch legend-swatch-dashed" : "legend-swatch";
+    swatch.style.color = series.color;
     legendItem.append(swatch, createTextSpan(`${series.modelFamily} · ${series.limitType}`));
     legendEl.appendChild(legendItem);
   }

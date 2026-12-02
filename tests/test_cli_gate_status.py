@@ -96,6 +96,9 @@ def test_cli_status_rich_table_and_json_with_mock_and_agy_provider(
     assert parsed["credits"]["policy"] == "never"
     assert "Claude and GPT models" in parsed["models"]
     assert parsed["models"]["Claude and GPT models"]["status"] == "HEALTHY"
+    mock_order = list(parsed["models"].keys())
+    assert mock_order.index("Gemini Models") < mock_order.index("Claude and GPT models")
+    assert mock_order[-1] == "Claude and GPT models"
 
     # 3. Live provider path persists snapshots to project missioncontrol.db
     payload = _official_groups_payload()
@@ -107,6 +110,7 @@ def test_cli_status_rich_table_and_json_with_mock_and_agy_provider(
     res_live = runner.invoke(app, ["status", "--json", "--project-dir", str(proj_dir)])
     assert res_live.exit_code == 0
     live_data = json.loads(res_live.output)
+    assert list(live_data["models"].keys()) == ["Gemini Models", "Claude and GPT models"]
     assert live_data["models"]["Claude and GPT models"]["rolling_window_remaining_pct"] == 82.0
 
     conn = sqlite3.connect(str(proj_dir / ".agymissioncontrol" / "missioncontrol.db"))

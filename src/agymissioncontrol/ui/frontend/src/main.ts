@@ -1,12 +1,14 @@
 import Alpine from "alpinejs";
 import {
+  type ChartData,
   type ChartSeries,
   type QuotaHistoryPoint,
   type QuotaPoolStatus,
   REFRESH_INTERVAL_MS,
   type SessionRecord,
   type SharedLockRecord,
-  buildChartSeries,
+  buildChartData,
+  compareModelFamilies,
   formatDuration,
   formatPct,
   meterFillClass,
@@ -18,7 +20,14 @@ import {
 } from "./cockpit-core";
 
 export { REFRESH_INTERVAL_MS };
-export type { QuotaHistoryPoint, QuotaPoolStatus, SessionRecord, SharedLockRecord, ChartSeries };
+export type {
+  ChartData,
+  ChartSeries,
+  QuotaHistoryPoint,
+  QuotaPoolStatus,
+  SessionRecord,
+  SharedLockRecord,
+};
 
 const AUTO_REFRESH_STORAGE_KEY = "agymissioncontrol_auto_refresh";
 
@@ -127,10 +136,14 @@ function quotaCockpit() {
           fetchJson<unknown>("/api/sessions"),
           fetchJson<unknown>("/api/locks"),
         ]);
-        this.pools = unwrapArray<QuotaPoolStatus>(poolsRes, "pools");
+        this.pools = unwrapArray<QuotaPoolStatus>(poolsRes, "pools").sort((a, b) =>
+          compareModelFamilies(a.model_family, b.model_family),
+        );
         this.history = unwrapArray<QuotaHistoryPoint>(historyRes, "points");
         this.sessions = unwrapArray<SessionRecord>(sessionsRes, "sessions");
-        this.locks = unwrapArray<SharedLockRecord>(locksRes, "locks");
+        this.locks = unwrapArray<SharedLockRecord>(locksRes, "locks").sort((a, b) =>
+          compareModelFamilies(a.model, b.model),
+        );
         this.lastFetchedAt = new Date().toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
@@ -219,15 +232,19 @@ function quotaCockpit() {
       for (const h of this.history) {
         set.add(h.model_family);
       }
-      return Array.from(set);
+      return Array.from(set).sort(compareModelFamilies);
+    },
+
+    get chartData(): ChartData {
+      return buildChartData(this.history, this.selectedPoolFilter);
     },
 
     get chartSeries(): ChartSeries[] {
-      return buildChartSeries(this.history, this.selectedPoolFilter);
+      return this.chartData.series;
     },
 
     get chartSvgMarkup(): string {
-      return renderChartSvgMarkup(this.chartSeries);
+      return renderChartSvgMarkup(this.chartData);
     },
 
     meterFillClass(pct: number | null | undefined, locked: boolean): string {

@@ -221,9 +221,12 @@ def test_dashboard_rest_api_endpoints_and_controls(
         st, hdrs, raw = _request(host, port, "GET", "/api/quota/status")
         assert st == 200
         assert hdrs.get("Cache-Control") == "no-store"
-        pools_by_name = {
-            pool["model_family"]: pool for pool in json.loads(raw.decode("utf-8"))["pools"]
-        }
+        pools_list = json.loads(raw.decode("utf-8"))["pools"]
+        assert [pool["model_family"] for pool in pools_list] == [
+            "Gemini Models",
+            "Claude and GPT models",
+        ]
+        pools_by_name = {pool["model_family"]: pool for pool in pools_list}
         assert pools_by_name["Claude and GPT models"]["rolling_pct"] == 0.0
         assert pools_by_name["Claude and GPT models"]["weekly_pct"] == 62.5
         assert pools_by_name["Claude and GPT models"]["locked"] is True

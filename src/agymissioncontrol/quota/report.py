@@ -19,7 +19,7 @@ from agymissioncontrol.quota.ledger import (
     get_session_token_totals,
     init_ledger,
 )
-from agymissioncontrol.quota.locks import list_shared_model_locks
+from agymissioncontrol.quota.locks import list_shared_model_locks, model_family_sort_key
 from agymissioncontrol.quota.models import UsageTelemetry
 
 _DURATION_PATTERN = re.compile(r"^(\d+)\s*([smhdw])$", re.IGNORECASE)
@@ -139,7 +139,10 @@ def build_quota_report(
             key = (str(row["model_family"]), str(row["limit_type"]))
             grouped.setdefault(key, []).append(row)
 
-        for (family, limit_type), rows in sorted(grouped.items()):
+        for (family, limit_type), rows in sorted(
+            grouped.items(),
+            key=lambda item: (model_family_sort_key(item[0][0]), item[0][1]),
+        ):
             pcts = [float(r["remaining_pct"]) for r in rows]
             latest = rows[-1]
             pools.append(

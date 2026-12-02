@@ -23,6 +23,7 @@ from agymissioncontrol.quota.ledger import get_quota_history
 from agymissioncontrol.quota.locks import (
     clear_shared_model_lock,
     list_shared_model_locks,
+    model_family_sort_key,
     resolve_quota_group,
 )
 from agymissioncontrol.registry import (
@@ -202,8 +203,13 @@ def build_quota_status_payload() -> dict[str, Any]:
         )
         entry["locked"] = pool_locked
 
+    ordered_pools = sorted(
+        pools_map.values(),
+        key=lambda entry: model_family_sort_key(str(entry["model_family"])),
+    )
+
     return {
-        "pools": list(pools_map.values()),
+        "pools": ordered_pools,
         "updated_at": datetime.now(UTC).isoformat(),
     }
 
