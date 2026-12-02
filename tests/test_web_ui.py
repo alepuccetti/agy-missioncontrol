@@ -62,6 +62,8 @@ def test_static_bundle_contains_alpine_endpoints_chart_and_theme() -> None:
         assert color_hex in css_chunks.lower()
 
     assert 'viewBox="0 0 800 224"' in index_html
+    assert "brand-mark-logo" in index_html
+    assert "split-delta-mask" in index_html
     assert "legend-swatch-dashed" in css_chunks
     for series_color in ("#10b981", "#06b6d4", "#a855f7", "#ec4899", "#f59e0b", "#f43f5e"):
         assert series_color in js_chunks.lower()
@@ -82,6 +84,8 @@ def test_compiled_mcp_app_single_file_bundle() -> None:
     assert 'data-mcp-host="true"' in html
     assert 'x-data="quotaCockpit"' not in html
     assert "Mission Control Cockpit" in html
+    assert "brand-mark-logo" in html
+    assert "split-delta-mask" in html
     assert 'viewBox="0 0 800 224"' in html
     assert "legend-swatch-dashed" in html
     for series_color in ("#10b981", "#06b6d4", "#a855f7", "#ec4899", "#f59e0b", "#f43f5e"):
