@@ -260,11 +260,14 @@ def test_ui_widget_sqlite_fallback_without_agymissioncontrol_package(
 def test_plugin_mcp_config_launcher_and_logo(tmp_path: Path) -> None:
     manifest = json.loads((PLUGIN_DIR / "plugin.json").read_text(encoding="utf-8"))
     assert manifest.get("logo") == "assets/logo.svg"
+    assert manifest.get("version") == "0.2.0"
 
     logo_path = PLUGIN_DIR / "assets" / "logo.svg"
     assert logo_path.is_file()
     logo_svg = logo_path.read_text(encoding="utf-8")
     assert "<svg" in logo_svg
+    assert 'width="256"' in logo_svg
+    assert 'height="256"' in logo_svg
     assert 'viewBox="0 0 1024 1024"' in logo_svg
     assert "split-delta-mask" in logo_svg
 

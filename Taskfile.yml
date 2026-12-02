@@ -54,19 +54,20 @@ tasks:
       - task: test
 
   dev:link:
-    desc: Install CLI into PATH (editable) and link plugin into Antigravity
+    desc: Install CLI into PATH (editable) and install plugin into Antigravity
     deps: [install]
     cmds:
       - uv tool install --editable . --force
       - mkdir -p "{{.HOME}}/.gemini/config/plugins"
-      - ln -sfn "{{.PLUGIN_DIR}}" "{{.ANTIGRAVITY_PLUGIN_DIR}}"
-      - echo "Plugin linked and agymissioncontrol installed in PATH with live reload!"
+      - rm -rf "{{.ANTIGRAVITY_PLUGIN_DIR}}"
+      - cp -R "{{.PLUGIN_DIR}}" "{{.ANTIGRAVITY_PLUGIN_DIR}}"
+      - echo "Plugin installed as directory and agymissioncontrol installed in PATH with live reload!"
 
   plugin:unlink:
-    desc: Remove Antigravity plugin symlink
+    desc: Remove Antigravity plugin installation
     cmds:
-      - rm -f "{{.ANTIGRAVITY_PLUGIN_DIR}}"
-      - echo "Plugin symlink removed."
+      - rm -rf "{{.ANTIGRAVITY_PLUGIN_DIR}}"
+      - echo "Plugin directory removed."
 
   ui:install:
     desc: Install frontend dependencies (pnpm, enforces 3-day cooldown)
@@ -83,6 +84,7 @@ tasks:
     cmds:
       - mkdir -p src/agymissioncontrol/ui/static
       - '[ -f "{{.UI_DIR}}/package.json" ] && pnpm --prefix {{.UI_DIR}} build || echo "Using static asset placeholder."'
+      - '[ -f "{{.PLUGIN_DIR}}/assets/logo.svg" ] && cp "{{.PLUGIN_DIR}}/assets/logo.svg" src/agymissioncontrol/ui/static/logo.svg || true'
 
   ui:dev:
     desc: Start Vite dev server for frontend development

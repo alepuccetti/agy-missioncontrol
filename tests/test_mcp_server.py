@@ -58,6 +58,7 @@ def test_mcp_initialize_handshake_and_notifications() -> None:
     assert result["capabilities"]["resources"] == {"subscribe": False, "listChanged": False}
     assert result["serverInfo"]["name"] == "agymissioncontrol"
     assert result["serverInfo"]["title"] == "Mission Control"
+    assert result["serverInfo"]["icons"][0]["src"].startswith("data:image/svg+xml;base64,")
 
     fallback_resp = server.handle_message(
         _rpc("initialize", {"protocolVersion": "1999-01-01"}, req_id=2)
@@ -84,6 +85,7 @@ def test_mcp_tools_list_entrypoints_and_app_only_visibility() -> None:
     open_tool = tools["open_dashboard"]
     assert open_tool["_meta"]["ui"]["resourceUri"] == MCP_APP_URI
     assert open_tool["_meta"]["ui/resourceUri"] == MCP_APP_URI
+    assert open_tool["icons"][0]["mimeType"] == "image/svg+xml"
     entrypoints = open_tool["_meta"]["com.google.antigravity/ui"]["entrypoints"]
     assert {"type": "global", "title": "Mission Control"} in entrypoints
     assert {"type": "aux_pane", "title": "Mission Control"} in entrypoints

@@ -1,6 +1,7 @@
 {
   "name": "agymissioncontrol",
   "displayName": "Mission Control",
+  "version": "0.2.0",
   "description": "Authoritative quota governor, zero-token sleep controller, and live quota cockpit for Google Antigravity",
   "logo": "assets/logo.svg"
 }

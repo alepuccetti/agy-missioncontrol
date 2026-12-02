@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import os
@@ -203,6 +204,29 @@ def load_mcp_app_html() -> str:
     return content
 
 
+def _load_mcp_icons() -> list[dict[str, Any]]:
+    """Return base64-encoded Split M-Delta SVG icon metadata for MCP `serverInfo` and tools."""
+    candidates = [
+        get_static_dir() / "logo.svg",
+        Path(__file__).resolve().parents[3] / "plugin" / "assets" / "logo.svg",
+    ]
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        svg_text = candidate.read_text(encoding="utf-8").strip()
+        if not svg_text:
+            continue
+        encoded = base64.b64encode(svg_text.encode("utf-8")).decode("ascii")
+        return [
+            {
+                "src": f"data:image/svg+xml;base64,{encoded}",
+                "mimeType": "image/svg+xml",
+                "sizes": ["256x256", "any"],
+            }
+        ]
+    return []
+
+
 def build_cockpit_snapshot(
     history_limit: int = _DEFAULT_HISTORY_LIMIT,
     model_family: str | None = None,
@@ -315,7 +339,13 @@ class MissionControlMCPServer:
         if method == "ping":
             return {}
         if method == "tools/list":
-            return {"tools": copy.deepcopy(TOOL_DEFINITIONS)}
+            tools = copy.deepcopy(TOOL_DEFINITIONS)
+            icons = _load_mcp_icons()
+            if icons:
+                for tool in tools:
+                    if tool.get("name") == "open_dashboard":
+                        tool["icons"] = icons
+            return {"tools": tools}
         if method == "tools/call":
             return self._handle_tools_call(params)
         if method == "resources/list":
@@ -334,17 +364,21 @@ class MissionControlMCPServer:
             and requested_version in _SUPPORTED_PROTOCOL_VERSIONS
             else DEFAULT_PROTOCOL_VERSION
         )
+        server_info: dict[str, Any] = {
+            "name": "agymissioncontrol",
+            "title": "Mission Control",
+            "version": agymissioncontrol.__version__,
+        }
+        icons = _load_mcp_icons()
+        if icons:
+            server_info["icons"] = icons
         return {
             "protocolVersion": protocol_version,
             "capabilities": {
                 "tools": {"listChanged": False},
                 "resources": {"subscribe": False, "listChanged": False},
             },
-            "serverInfo": {
-                "name": "agymissioncontrol",
-                "title": "Mission Control",
-                "version": agymissioncontrol.__version__,
-            },
+            "serverInfo": server_info,
         }
 
     def _handle_resources_read(self, params: dict[str, Any]) -> dict[str, Any]:
