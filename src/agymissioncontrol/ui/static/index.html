@@ -5,15 +5,65 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="cockpit-endpoints" content="/api/quota/status,/api/quota/history,/api/sessions,/api/locks" />
     <title>Antigravity Mission Control — Quota Cockpit</title>
-    <script type="module" crossorigin src="./assets/index-CgUyb6Vx.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C-EAzGfG.css">
+    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+    <script type="module" crossorigin src="./assets/index-DRIRJ72b.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-eoAajA1o.css">
   </head>
   <body>
     <div class="cockpit-shell" x-data="quotaCockpit" x-cloak>
       <header class="top-bar">
         <div class="brand-group">
           <div class="brand-mark" aria-hidden="true">
-            <i data-lucide="activity" class="icon"></i>
+            <svg class="brand-mark-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" aria-hidden="true">
+              <defs>
+                <linearGradient id="delta-grad-1" x1="180" y1="840" x2="780" y2="200" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#6366f1" />
+                  <stop offset="35%" stop-color="#3b82f6" />
+                  <stop offset="68%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+                <linearGradient id="orbit-grad-1" x1="120" y1="620" x2="890" y2="390" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#6366f1" />
+                  <stop offset="45%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+                <mask id="split-delta-mask">
+                  <rect width="1024" height="1024" fill="white" />
+                  <rect x="497" y="100" width="30" height="650" fill="black" />
+                  <polygon points="444,442 444,548 334,782 292,796" fill="black" />
+                  <polygon points="580,442 732,796 690,782 580,548" fill="black" />
+                  <g transform="rotate(-14 512 522)">
+                    <path d="M 102 522 A 410 102 0 0 0 922 522" fill="none" stroke="black" stroke-width="50" stroke-linecap="round" />
+                  </g>
+                </mask>
+                <mask id="orbit-back-mask-1">
+                  <rect width="1024" height="1024" fill="white" />
+                  <polygon points="497,196 174,836 497,682" fill="black" stroke="black" stroke-width="38" stroke-linejoin="round" />
+                  <polygon points="527,140 527,682 850,836" fill="black" stroke="black" stroke-width="38" stroke-linejoin="round" />
+                </mask>
+                <clipPath id="clip-back-orbit-1">
+                  <rect x="0" y="0" width="1024" height="522" />
+                </clipPath>
+                <clipPath id="clip-front-orbit-1">
+                  <rect x="0" y="522" width="1024" height="502" />
+                </clipPath>
+              </defs>
+              <g transform="rotate(-14 512 522)">
+                <g clip-path="url(#clip-back-orbit-1)">
+                  <ellipse cx="512" cy="522" rx="410" ry="102" fill="none" stroke="url(#orbit-grad-1)" stroke-width="20" mask="url(#orbit-back-mask-1)" />
+                </g>
+              </g>
+              <g mask="url(#split-delta-mask)">
+                <polygon points="497,196 174,836 497,682" fill="url(#delta-grad-1)" />
+                <polygon points="527,140 527,682 850,836" fill="url(#delta-grad-1)" />
+              </g>
+              <g transform="rotate(-14 512 522)">
+                <g clip-path="url(#clip-front-orbit-1)">
+                  <ellipse cx="512" cy="522" rx="410" ry="102" fill="none" stroke="url(#orbit-grad-1)" stroke-width="20" />
+                </g>
+              </g>
+              <circle cx="826" cy="216" r="56" fill="#10b981" />
+            </svg>
           </div>
           <div>
             <h1 class="brand-title">Mission Control Cockpit</h1>
@@ -193,15 +243,15 @@
           </template>
 
           <div x-show="chartSeries.length > 0">
-            <svg class="trend-chart" viewBox="0 0 800 200" role="img" aria-label="Historical quota remaining percentage chart">
-              <g stroke="#2d3139" stroke-width="1">
+            <svg class="trend-chart" viewBox="0 0 800 224" role="img" aria-label="Historical quota remaining percentage chart">
+              <g stroke="var(--border-subtle, #2d3139)" stroke-width="1">
                 <line x1="44" y1="14" x2="780" y2="14" />
                 <line x1="44" y1="56" x2="780" y2="56" />
                 <line x1="44" y1="98" x2="780" y2="98" />
                 <line x1="44" y1="140" x2="780" y2="140" />
                 <line x1="44" y1="182" x2="780" y2="182" />
               </g>
-              <g fill="#64748b" font-size="10" font-family="monospace">
+              <g fill="var(--text-muted, #64748b)" font-size="10" font-family="monospace">
                 <text x="6" y="18">100%</text>
                 <text x="12" y="60">75%</text>
                 <text x="12" y="102">50%</text>
@@ -215,8 +265,8 @@
               <template x-for="series in chartSeries" :key="'legend-' + series.key">
                 <span class="legend-item">
                   <span
-                    class="legend-swatch"
-                    :style="`background-color: ${series.color}; opacity: ${series.dashed ? 0.65 : 1}`"
+                    :class="series.dashed ? 'legend-swatch legend-swatch-dashed' : 'legend-swatch'"
+                    :style="`color: ${series.color}`"
                   ></span>
                   <span x-text="`${series.modelFamily} · ${series.limitType}`"></span>
                 </span>

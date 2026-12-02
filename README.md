@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="plugin/assets/logo.svg" alt="agyMissionControl Logo" width="120" height="120" />
+</p>
+
 # Project Specification: agyMissionControl
 
 [![CI Pipeline](https://github.com/alepuccetti/agy-missioncontrol/actions/workflows/ci.yml/badge.svg)](https://github.com/alepuccetti/agy-missioncontrol/actions/workflows/ci.yml)

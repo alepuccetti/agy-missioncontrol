@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en" data-mcp-host="true">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Antigravity Mission Control — Quota Cockpit</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="cockpit-shell">
+      <header class="top-bar">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">
+            <svg class="brand-mark-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" aria-hidden="true">
+              <defs>
+                <linearGradient id="delta-grad-1" x1="180" y1="840" x2="780" y2="200" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#6366f1" />
+                  <stop offset="35%" stop-color="#3b82f6" />
+                  <stop offset="68%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+                <linearGradient id="orbit-grad-1" x1="120" y1="620" x2="890" y2="390" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#6366f1" />
+                  <stop offset="45%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+                <mask id="split-delta-mask">
+                  <rect width="1024" height="1024" fill="white" />
+                  <rect x="497" y="100" width="30" height="650" fill="black" />
+                  <polygon points="444,442 444,548 334,782 292,796" fill="black" />
+                  <polygon points="580,442 732,796 690,782 580,548" fill="black" />
+                  <g transform="rotate(-14 512 522)">
+                    <path d="M 102 522 A 410 102 0 0 0 922 522" fill="none" stroke="black" stroke-width="50" stroke-linecap="round" />
+                  </g>
+                </mask>
+                <mask id="orbit-back-mask-1">
+                  <rect width="1024" height="1024" fill="white" />
+                  <polygon points="497,196 174,836 497,682" fill="black" stroke="black" stroke-width="38" stroke-linejoin="round" />
+                  <polygon points="527,140 527,682 850,836" fill="black" stroke="black" stroke-width="38" stroke-linejoin="round" />
+                </mask>
+                <clipPath id="clip-back-orbit-1">
+                  <rect x="0" y="0" width="1024" height="522" />
+                </clipPath>
+                <clipPath id="clip-front-orbit-1">
+                  <rect x="0" y="522" width="1024" height="502" />
+                </clipPath>
+              </defs>
+              <g transform="rotate(-14 512 522)">
+                <g clip-path="url(#clip-back-orbit-1)">
+                  <ellipse cx="512" cy="522" rx="410" ry="102" fill="none" stroke="url(#orbit-grad-1)" stroke-width="20" mask="url(#orbit-back-mask-1)" />
+                </g>
+              </g>
+              <g mask="url(#split-delta-mask)">
+                <polygon points="497,196 174,836 497,682" fill="url(#delta-grad-1)" />
+                <polygon points="527,140 527,682 850,836" fill="url(#delta-grad-1)" />
+              </g>
+              <g transform="rotate(-14 512 522)">
+                <g clip-path="url(#clip-front-orbit-1)">
+                  <ellipse cx="512" cy="522" rx="410" ry="102" fill="none" stroke="url(#orbit-grad-1)" stroke-width="20" />
+                </g>
+              </g>
+              <circle cx="826" cy="216" r="56" fill="#10b981" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Mission Control Cockpit</h1>
+            <p class="brand-subtitle">Multi-Session Quota Governor &amp; Shared Pool Registry</p>
+          </div>
+        </div>
+
+        <div class="toolbar-actions">
+          <span class="timestamp-pill" aria-live="polite">
+            Last sync: <strong id="last-fetched-at">Never</strong>
+          </span>
+
+          <button
+            id="btn-auto-refresh"
+            type="button"
+            class="btn btn-toggle-on"
+            aria-pressed="true"
+          >
+            <i data-lucide="radio" class="icon"></i>
+            <span id="auto-refresh-label">Auto-Refresh (15s): ON</span>
+          </button>
+
+          <button id="btn-refresh-now" type="button" class="btn btn-primary">
+            <i id="refresh-icon" data-lucide="refresh-cw" class="icon"></i>
+            <span>Refresh Now</span>
+          </button>
+
+          <button id="btn-wake-all" type="button" class="btn btn-wake" disabled>
+            <i data-lucide="play" class="icon"></i>
+            <span>Wake All</span>
+          </button>
+
+          <button id="btn-stop-all" type="button" class="btn btn-danger" disabled>
+            <i data-lucide="square" class="icon"></i>
+            <span>Stop All</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="error-banner" class="banner-alert" role="alert" hidden>
+        <span>
+          <i data-lucide="alert-triangle" class="icon"></i>
+          <strong id="error-message"></strong>
+        </span>
+        <button id="btn-dismiss-error" type="button" class="btn">Dismiss</button>
+      </div>
+
+      <section class="kpi-strip" aria-label="Gate &amp; Quota Summary">
+        <article class="kpi-card">
+          <span class="kpi-label"><i data-lucide="activity" class="icon text-active"></i> Active Gates</span>
+          <span id="kpi-active-gates" class="kpi-value text-active">0</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label"><i data-lucide="pause-circle" class="icon text-sleeping"></i> Sleeping Gates</span>
+          <span id="kpi-sleeping-gates" class="kpi-value text-sleeping">0</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label"><i data-lucide="clock" class="icon text-info"></i> Lowest 5h Pool</span>
+          <span id="kpi-lowest-rolling" class="kpi-value text-info">n/a</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label"><i data-lucide="trending-down" class="icon"></i> Lowest Weekly Pool</span>
+          <span id="kpi-lowest-weekly" class="kpi-value">n/a</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label"><i data-lucide="lock" class="icon text-locked"></i> Active Shared Locks</span>
+          <span id="kpi-lock-count" class="kpi-value text-locked">0</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label"><i data-lucide="dollar-sign" class="icon"></i> Total Gate Burn</span>
+          <span id="kpi-total-burn" class="kpi-value">$0.00</span>
+        </article>
+      </section>
+
+      <main class="stack-list">
+        <section aria-labelledby="pools-heading">
+          <div class="section-header">
+            <h2 id="pools-heading" class="section-title">
+              <i data-lucide="layers" class="icon text-info"></i>
+              <span>Model Pool Quotas</span>
+            </h2>
+          </div>
+
+          <div id="pools-empty" class="empty-state">
+            No model pool snapshots recorded yet. Run <code>agymissioncontrol status</code> or <code>agymissioncontrol gate</code> to populate telemetry.
+          </div>
+
+          <div id="pools-list" class="pools-layout" hidden></div>
+        </section>
+
+        <section class="chart-card" aria-labelledby="trend-heading">
+          <div class="section-header">
+            <h2 id="trend-heading" class="section-title">
+              <i data-lucide="trending-down" class="icon text-info"></i>
+              <span>Historical Quota Trend</span>
+            </h2>
+            <div class="chart-controls">
+              <label for="pool-filter" class="meter-label">Pool:</label>
+              <select id="pool-filter" class="select-input">
+                <option value="ALL">All Model Pools</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="chart-empty" class="empty-state">
+            No historical quota snapshots available for trend plotting yet.
+          </div>
+
+          <div id="chart-container" hidden>
+            <svg class="trend-chart" viewBox="0 0 800 224" role="img" aria-label="Historical quota remaining percentage chart">
+              <g stroke="var(--border-subtle, #2d3139)" stroke-width="1">
+                <line x1="44" y1="14" x2="780" y2="14" />
+                <line x1="44" y1="56" x2="780" y2="56" />
+                <line x1="44" y1="98" x2="780" y2="98" />
+                <line x1="44" y1="140" x2="780" y2="140" />
+                <line x1="44" y1="182" x2="780" y2="182" />
+              </g>
+              <g fill="var(--text-muted, #64748b)" font-size="10" font-family="monospace">
+                <text x="6" y="18">100%</text>
+                <text x="12" y="60">75%</text>
+                <text x="12" y="102">50%</text>
+                <text x="12" y="144">25%</text>
+                <text x="18" y="186">0%</text>
+              </g>
+              <g id="chart-series-layer"></g>
+            </svg>
+
+            <div id="chart-legend" class="chart-legend"></div>
+          </div>
+        </section>
+
+        <div class="split-grid">
+          <section aria-labelledby="sessions-heading">
+            <div class="section-header">
+              <h2 id="sessions-heading" class="section-title">
+                <i data-lucide="cpu" class="icon text-active"></i>
+                <span>Active &amp; Sleeping Gates</span>
+              </h2>
+              <span id="sessions-count-badge" class="badge badge-indigo">0 registered</span>
+            </div>
+
+            <div id="sessions-empty" class="empty-state">
+              No active or sleeping gate processes registered in <code>registry.db</code>.
+            </div>
+
+            <div id="sessions-list" class="sessions-grid" hidden></div>
+          </section>
+
+          <section aria-labelledby="locks-heading">
+            <div class="section-header">
+              <h2 id="locks-heading" class="section-title">
+                <i data-lucide="shield-alert" class="icon text-locked"></i>
+                <span>Active Shared Locks</span>
+              </h2>
+              <span id="locks-count-badge" class="badge badge-locked" hidden>0 active</span>
+            </div>
+
+            <div id="locks-empty" class="empty-state">
+              <i data-lucide="check-circle-2" class="icon text-active"></i>
+              All shared model pools unlocked.
+            </div>
+
+            <div id="locks-list" class="stack-list" hidden></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="./src/mcp-app.ts"></script>
+  </body>
+</html>

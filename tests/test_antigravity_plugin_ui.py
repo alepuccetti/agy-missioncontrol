@@ -255,3 +255,88 @@ def test_ui_widget_sqlite_fallback_without_agymissioncontrol_package(
         assert "standalone-proj" in md
     finally:
         sys.modules.pop("standalone_ui_widget", None)
+
+
+def test_plugin_mcp_config_launcher_and_logo(tmp_path: Path) -> None:
+    manifest = json.loads((PLUGIN_DIR / "plugin.json").read_text(encoding="utf-8"))
+    assert manifest.get("logo") == "assets/logo.svg"
+    assert manifest.get("version") == "0.2.0"
+
+    logo_path = PLUGIN_DIR / "assets" / "logo.svg"
+    assert logo_path.is_file()
+    logo_svg = logo_path.read_text(encoding="utf-8")
+    assert "<svg" in logo_svg
+    assert 'width="256"' in logo_svg
+    assert 'height="256"' in logo_svg
+    assert 'viewBox="0 0 1024 1024"' in logo_svg
+    assert "split-delta-mask" in logo_svg
+
+    readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "plugin/assets/logo.svg" in readme_text
+
+    mcp_config = json.loads((PLUGIN_DIR / "mcp_config.json").read_text(encoding="utf-8"))
+    mc_server = mcp_config["mcpServers"]["missioncontrol"]
+    assert mc_server["command"] == "bash"
+    assert mc_server["args"] == ["${PLUGIN_ROOT}/scripts/mcp_launcher.sh"]
+
+    launcher = PLUGIN_DIR / "scripts" / "mcp_launcher.sh"
+    assert launcher.is_file()
+    assert os.access(launcher, os.X_OK)
+    assert "agymissioncontrol mcp" in launcher.read_text(encoding="utf-8")
+
+    package_mod = _load_module("package_plugin_mcp", PACKAGE_SCRIPT)
+    archive = package_mod.package_plugin(PLUGIN_DIR, tmp_path / "dist", "v1.0.0")
+    with tarfile.open(archive, "r:gz") as tar:
+        names = set(tar.getnames())
+        assert "agymissioncontrol-plugin/mcp_config.json" in names
+        assert "agymissioncontrol-plugin/scripts/mcp_launcher.sh" in names
+        assert "agymissioncontrol-plugin/assets/logo.svg" in names
+
+
+def test_render_quota_status_markdown_orders_gemini_before_claude(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("AGY_MC_STATE_DIR", str(tmp_path / "state"))
+    init_registry()
+    now = datetime.now(UTC)
+
+    record_quota_snapshots(
+        [
+            QuotaSnapshotRecord(
+                model_family="Claude and GPT models",
+                limit_type="five_hour",
+                remaining_pct=20.0,
+                reset_at=now + timedelta(hours=1),
+                recorded_at=now,
+            ),
+            QuotaSnapshotRecord(
+                model_family="Gemini Models",
+                limit_type="five_hour",
+                remaining_pct=90.0,
+                reset_at=now + timedelta(hours=2),
+                recorded_at=now,
+            ),
+            QuotaSnapshotRecord(
+                model_family="Gemini 4 Argon",
+                limit_type="five_hour",
+                remaining_pct=75.0,
+                reset_at=now + timedelta(hours=3),
+                recorded_at=now,
+            ),
+        ]
+    )
+    set_shared_model_lock("claude-sonnet-4-6", locked_until=now + timedelta(minutes=20))
+    set_shared_model_lock("gemini-4-argon", locked_until=now + timedelta(minutes=10))
+
+    widget = _load_widget_module()
+    output = widget.render_quota_status_markdown()
+
+    pools_section = output.split("### Active Shared Locks", 1)[0]
+    assert (
+        pools_section.index("Gemini 4 Argon")
+        < pools_section.index("Gemini Models")
+        < pools_section.index("Claude and GPT models")
+    )
+    locks_section = output.split("### Active Shared Locks", 1)[1]
+    assert locks_section.index("Gemini 4 Argon") < locks_section.index("Claude and GPT models")

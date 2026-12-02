@@ -25,6 +25,7 @@ from agymissioncontrol.quota.locks import (
     get_shared_model_lock_details,
     init_model_locks,
     list_shared_model_locks,
+    model_family_sort_key,
     resolve_quota_group,
     set_shared_model_lock,
 )
@@ -100,6 +101,7 @@ __all__ = [
     "init_ledger",
     "init_model_locks",
     "list_shared_model_locks",
+    "model_family_sort_key",
     "parse_since_arg",
     "parse_usage_json",
     "record_quota_snapshots",

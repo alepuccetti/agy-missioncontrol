@@ -19,9 +19,11 @@ from agymissioncontrol.quota import (
     UsageTelemetry,
     build_quota_report,
     evaluate_and_gate,
+    list_shared_model_locks,
     parse_since_arg,
     record_quota_snapshots,
     record_token_transaction,
+    render_report_markdown,
     set_shared_model_lock,
     write_quota_report,
 )
@@ -287,7 +289,7 @@ def test_locks_and_unlock_cli_flows(
     json_res = runner.invoke(app, ["locks", "--json"])
     assert json_res.exit_code == 0, json_res.output
     active = json.loads(json_res.output)
-    assert {entry["model"] for entry in active} == {"Claude and GPT models", "Gemini Models"}
+    assert [entry["model"] for entry in active] == ["Gemini Models", "Claude and GPT models"]
 
     all_res = runner.invoke(app, ["locks", "--json", "--include-expired"])
     assert all_res.exit_code == 0
@@ -432,3 +434,61 @@ def test_write_quota_report_same_second_collision_avoidance(
     assert j1 != j2
     assert j1.exists() and j2.exists()
     assert list(cfg.paths.reports_dir.glob("*.tmp")) == []
+
+
+def test_report_orders_gemini_pools_before_claude_and_gpt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AGY_MC_STATE_DIR", str(tmp_path / "state"))
+    proj = tmp_path / "repo-order"
+    proj.mkdir()
+    now = datetime.now(UTC)
+
+    record_quota_snapshots(
+        [
+            QuotaSnapshotRecord(
+                model_family="Claude and GPT models",
+                limit_type="five_hour",
+                remaining_pct=10.0,
+                reset_at=now + timedelta(hours=1),
+                recorded_at=now,
+            ),
+            QuotaSnapshotRecord(
+                model_family="Gemini Models",
+                limit_type="five_hour",
+                remaining_pct=85.0,
+                reset_at=now + timedelta(hours=2),
+                recorded_at=now,
+            ),
+            QuotaSnapshotRecord(
+                model_family="Gemini 4 Argon",
+                limit_type="five_hour",
+                remaining_pct=70.0,
+                reset_at=now + timedelta(hours=3),
+                recorded_at=now,
+            ),
+        ],
+        project_dir=proj,
+    )
+    set_shared_model_lock("claude-sonnet-4-6", locked_until=now + timedelta(minutes=15))
+    set_shared_model_lock("gemini-2.5-pro", locked_until=now + timedelta(minutes=45))
+    set_shared_model_lock("gemini-4-argon", locked_until=now + timedelta(minutes=60))
+
+    cfg = load_config(project_dir=proj)
+    report = build_quota_report(cfg)
+    assert [pool.model_family for pool in report.pools] == [
+        "Gemini 4 Argon",
+        "Gemini Models",
+        "Claude and GPT models",
+    ]
+    md = render_report_markdown(report)
+    assert (
+        md.index("Gemini 4 Argon") < md.index("Gemini Models") < md.index("Claude and GPT models")
+    )
+
+    locks = list_shared_model_locks()
+    assert [item["model"] for item in locks] == [
+        "Gemini 4 Argon",
+        "Gemini Models",
+        "Claude and GPT models",
+    ]

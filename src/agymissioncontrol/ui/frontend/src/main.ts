@@ -1,152 +1,51 @@
 import Alpine from "alpinejs";
 import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Cpu,
-  DollarSign,
-  Layers,
-  Lock,
-  PauseCircle,
-  Play,
-  Radio,
-  RefreshCw,
-  ShieldAlert,
-  Square,
-  TrendingDown,
-  Unlock,
-  createIcons,
-} from "lucide";
+  type ChartData,
+  type ChartSeries,
+  type QuotaHistoryPoint,
+  type QuotaPoolStatus,
+  REFRESH_INTERVAL_MS,
+  type SessionRecord,
+  type SharedLockRecord,
+  buildChartData,
+  compareModelFamilies,
+  formatDuration,
+  formatPct,
+  meterFillClass,
+  renderChartSvgMarkup,
+  renderLucideIcons,
+  secondsUntilIso,
+  sessionRemainingLabel,
+  unwrapArray,
+} from "./cockpit-core";
 
-export interface SessionRecord {
-  pid: number;
-  project_name: string;
-  project_dir: string;
-  label: string;
-  model: string;
-  quota_group: string;
-  state: "ACTIVE" | "SLEEPING" | "COMPLETED" | "STALE";
-  wakes_at?: string | null;
-  remaining_sleep_seconds?: number | null;
-  credit_burn_usd: number;
-  updated_at: string;
-}
+export { REFRESH_INTERVAL_MS };
+export type {
+  ChartData,
+  ChartSeries,
+  QuotaHistoryPoint,
+  QuotaPoolStatus,
+  SessionRecord,
+  SharedLockRecord,
+};
 
-export interface QuotaPoolStatus {
-  model_family: string;
-  rolling_pct?: number | null;
-  rolling_reset_at?: string | null;
-  weekly_pct?: number | null;
-  weekly_reset_at?: string | null;
-  locked: boolean;
-}
-
-export interface SharedLockRecord {
-  model: string;
-  locked_until: string;
-  locked_by_pid: number | null;
-  reason: string;
-  updated_at: string;
-  remaining_seconds?: number;
-}
-
-export interface QuotaHistoryPoint {
-  timestamp: string;
-  model_family: string;
-  limit_type: string;
-  remaining_pct: number;
-  reset_at: string;
-}
-
-export interface ChartSeries {
-  key: string;
-  modelFamily: string;
-  limitType: string;
-  color: string;
-  dashed: boolean;
-  pointsAttr: string;
-  dots: Array<{ x: number; y: number; title: string }>;
-}
-
-export const REFRESH_INTERVAL_MS = 15000;
 const AUTO_REFRESH_STORAGE_KEY = "agymissioncontrol_auto_refresh";
 
-const FAMILY_COLORS: Record<string, string> = {
-  "Gemini 4 Pro": "#0ea5e9",
-  "Gemini 4 Argon": "#6366f1",
-  "Gemini 4 Flash": "#10b981",
-  "Claude / GPT-OSS": "#f59e0b",
-};
-
-const DASHBOARD_ICONS = {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Cpu,
-  DollarSign,
-  Layers,
-  Lock,
-  PauseCircle,
-  Play,
-  Radio,
-  RefreshCw,
-  ShieldAlert,
-  Square,
-  TrendingDown,
-  Unlock,
-};
-
-function renderLucideIcons(): void {
-  createIcons({ icons: DASHBOARD_ICONS });
+function readAutoRefreshPreference(): boolean {
+  try {
+    const saved = window.localStorage.getItem(AUTO_REFRESH_STORAGE_KEY);
+    return !(saved === "false" || saved === "0");
+  } catch {
+    return true;
+  }
 }
 
-function formatDuration(totalSeconds: number | null | undefined): string {
-  if (totalSeconds === null || totalSeconds === undefined || Number.isNaN(totalSeconds)) {
-    return "n/a";
+function saveAutoRefreshPreference(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, String(enabled));
+  } catch {
+    // Storage may be unavailable under restrictive privacy modes.
   }
-  const clamped = Math.max(0, Math.floor(totalSeconds));
-  const hours = Math.floor(clamped / 3600);
-  const minutes = Math.floor((clamped % 3600) / 60);
-  const seconds = clamped % 60;
-  if (hours > 0) {
-    return `${hours}h ${String(minutes).padStart(2, "0")}m`;
-  }
-  if (minutes > 0) {
-    return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
-  }
-  return `${seconds}s`;
-}
-
-function secondsUntilIso(isoTimestamp: string | null | undefined, nowMs: number): number | null {
-  if (!isoTimestamp) {
-    return null;
-  }
-  const targetMs = Date.parse(isoTimestamp);
-  if (Number.isNaN(targetMs)) {
-    return null;
-  }
-  return Math.max(0, Math.floor((targetMs - nowMs) / 1000));
-}
-
-function unwrapArray<T>(payload: unknown, key: string): T[] {
-  if (Array.isArray(payload)) {
-    return payload as T[];
-  }
-  if (payload && typeof payload === "object" && Array.isArray((payload as Record<string, unknown>)[key])) {
-    return (payload as Record<string, T[]>)[key];
-  }
-  return [];
-}
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -181,10 +80,7 @@ function quotaCockpit() {
     tickTimer: null as number | null,
 
     init() {
-      const saved = window.localStorage.getItem(AUTO_REFRESH_STORAGE_KEY);
-      if (saved === "false" || saved === "0") {
-        this.autoRefresh = false;
-      }
+      this.autoRefresh = readAutoRefreshPreference();
       this.tickTimer = window.setInterval(() => {
         this.nowMs = Date.now();
       }, 1000);
@@ -218,7 +114,7 @@ function quotaCockpit() {
 
     toggleAutoRefresh() {
       this.autoRefresh = !this.autoRefresh;
-      window.localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, String(this.autoRefresh));
+      saveAutoRefreshPreference(this.autoRefresh);
       if (this.autoRefresh) {
         this.startPolling();
         void this.refreshAll();
@@ -240,10 +136,14 @@ function quotaCockpit() {
           fetchJson<unknown>("/api/sessions"),
           fetchJson<unknown>("/api/locks"),
         ]);
-        this.pools = unwrapArray<QuotaPoolStatus>(poolsRes, "pools");
+        this.pools = unwrapArray<QuotaPoolStatus>(poolsRes, "pools").sort((a, b) =>
+          compareModelFamilies(a.model_family, b.model_family),
+        );
         this.history = unwrapArray<QuotaHistoryPoint>(historyRes, "points");
         this.sessions = unwrapArray<SessionRecord>(sessionsRes, "sessions");
-        this.locks = unwrapArray<SharedLockRecord>(locksRes, "locks");
+        this.locks = unwrapArray<SharedLockRecord>(locksRes, "locks").sort((a, b) =>
+          compareModelFamilies(a.model, b.model),
+        );
         this.lastFetchedAt = new Date().toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
@@ -332,96 +232,27 @@ function quotaCockpit() {
       for (const h of this.history) {
         set.add(h.model_family);
       }
-      return Array.from(set);
+      return Array.from(set).sort(compareModelFamilies);
+    },
+
+    get chartData(): ChartData {
+      return buildChartData(this.history, this.selectedPoolFilter);
     },
 
     get chartSeries(): ChartSeries[] {
-      const filtered = this.history.filter(
-        (pt) => this.selectedPoolFilter === "ALL" || pt.model_family === this.selectedPoolFilter,
-      );
-      if (filtered.length === 0) {
-        return [];
-      }
-      const parsed = filtered
-        .map((pt) => ({ pt, ts: Date.parse(pt.timestamp) }))
-        .filter((item) => !Number.isNaN(item.ts))
-        .sort((a, b) => a.ts - b.ts);
-      if (parsed.length === 0) {
-        return [];
-      }
-
-      const leftPad = 44;
-      const rightPad = 780;
-      const topPad = 14;
-      const bottomPad = 182;
-      const minTs = parsed[0].ts;
-      const maxTs = parsed[parsed.length - 1].ts;
-      const spanTs = Math.max(1, maxTs - minTs);
-
-      const grouped = new Map<string, Array<{ x: number; y: number; title: string }>>();
-      for (const { pt, ts } of parsed) {
-        const key = `${pt.model_family}::${pt.limit_type}`;
-        const x =
-          maxTs === minTs
-            ? (leftPad + rightPad) / 2
-            : leftPad + ((ts - minTs) / spanTs) * (rightPad - leftPad);
-        const clampedPct = Math.max(0, Math.min(100, pt.remaining_pct));
-        const y = bottomPad - (clampedPct / 100) * (bottomPad - topPad);
-        const list = grouped.get(key) ?? [];
-        list.push({
-          x: Number(x.toFixed(1)),
-          y: Number(y.toFixed(1)),
-          title: `${pt.model_family} (${pt.limit_type}): ${clampedPct.toFixed(1)}% at ${pt.timestamp}`,
-        });
-        grouped.set(key, list);
-      }
-
-      const series: ChartSeries[] = [];
-      for (const [key, dots] of grouped.entries()) {
-        const [modelFamily, limitType] = key.split("::");
-        series.push({
-          key,
-          modelFamily,
-          limitType,
-          color: FAMILY_COLORS[modelFamily] ?? "#38bdf8",
-          dashed: limitType.toLowerCase().includes("week"),
-          pointsAttr: dots.map((d) => `${d.x},${d.y}`).join(" "),
-          dots,
-        });
-      }
-      return series;
+      return this.chartData.series;
     },
 
     get chartSvgMarkup(): string {
-      return this.chartSeries
-        .map((series) => {
-          const dashAttr = series.dashed ? ' stroke-dasharray="5 3"' : "";
-          const dotsMarkup = series.dots
-            .map(
-              (dot) =>
-                `<circle cx="${dot.x}" cy="${dot.y}" r="3" fill="${escapeXml(series.color)}"><title>${escapeXml(dot.title)}</title></circle>`,
-            )
-            .join("");
-          return `<g><polyline fill="none" stroke="${escapeXml(series.color)}" stroke-width="2.2"${dashAttr} points="${escapeXml(series.pointsAttr)}" />${dotsMarkup}</g>`;
-        })
-        .join("");
+      return renderChartSvgMarkup(this.chartData);
     },
 
     meterFillClass(pct: number | null | undefined, locked: boolean): string {
-      if (locked || (pct !== null && pct !== undefined && pct <= 15)) {
-        return "fill-depleted";
-      }
-      if (pct !== null && pct !== undefined && pct <= 45) {
-        return "fill-warning";
-      }
-      return "fill-healthy";
+      return meterFillClass(pct, locked);
     },
 
     formatPct(pct: number | null | undefined): string {
-      if (pct === null || pct === undefined || Number.isNaN(pct)) {
-        return "n/a";
-      }
-      return `${pct.toFixed(1)}%`;
+      return formatPct(pct);
     },
 
     countdownFromIso(iso: string | null | undefined): string {
@@ -429,14 +260,7 @@ function quotaCockpit() {
     },
 
     sessionRemainingLabel(session: SessionRecord): string {
-      if (session.state !== "SLEEPING") {
-        return "Running";
-      }
-      const dynamicSecs = secondsUntilIso(session.wakes_at, this.nowMs);
-      if (dynamicSecs !== null) {
-        return formatDuration(dynamicSecs);
-      }
-      return formatDuration(session.remaining_sleep_seconds);
+      return sessionRemainingLabel(session, this.nowMs);
     },
   };
 }

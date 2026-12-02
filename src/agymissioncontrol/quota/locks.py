@@ -11,16 +11,31 @@ from typing import Any
 _DEFAULT_STATE_SUBPATH = Path(".local") / "state" / "agymissioncontrol"
 
 
+_CLAUDE_GPT_TOKENS = ("claude", "gpt", "sonnet", "opus", "haiku", "3p")
+
+
 def resolve_quota_group(model_name: str) -> str:
     """Map any Antigravity model ID or group alias to its canonical shared quota pool."""
     normalized = model_name.lower().strip()
     if normalized == "claude and gpt models" or any(
-        token in normalized for token in ("claude", "gpt", "sonnet", "opus", "haiku", "3p")
+        token in normalized for token in _CLAUDE_GPT_TOKENS
     ):
         return "Claude and GPT models"
     if normalized == "gemini 4 argon" or "argon" in normalized or "orchestrator" in normalized:
         return "Gemini 4 Argon"
     return "Gemini Models"
+
+
+def model_family_sort_key(model_family: str) -> tuple[int, str]:
+    """Order Gemini quota pools first, unknown pools next, and Claude/GPT pools last."""
+    normalized = model_family.lower().strip()
+    if normalized == "claude and gpt models" or any(
+        token in normalized for token in _CLAUDE_GPT_TOKENS
+    ):
+        return (2, normalized)
+    if "gemini" in normalized:
+        return (0, normalized)
+    return (1, normalized)
 
 
 def get_registry_db_path() -> Path:
@@ -226,6 +241,9 @@ def list_shared_model_locks(include_expired: bool = False) -> list[dict[str, Any
                     "is_active": is_active,
                 }
             )
+        results.sort(
+            key=lambda item: (model_family_sort_key(str(item["model"])), str(item["model"]))
+        )
         return results
     finally:
         conn.close()

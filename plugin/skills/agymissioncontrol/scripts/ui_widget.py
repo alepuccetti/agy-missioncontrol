@@ -166,7 +166,25 @@ except ImportError:
             key = f"{tier}_pct"
             if entry[key] is None:
                 entry[key] = float(row["remaining_pct"])
-        return {"pools": list(pools.values()), "locks": locks}
+        ordered_pools = sorted(
+            pools.values(),
+            key=lambda item: _model_family_sort_key(str(item["model_family"])),
+        )
+        return {"pools": ordered_pools, "locks": locks}
+
+
+_CLAUDE_GPT_TOKENS = ("claude", "gpt", "sonnet", "opus", "haiku", "3p")
+
+
+def _model_family_sort_key(model_family: str) -> tuple[int, str]:
+    normalized = model_family.lower().strip()
+    if normalized == "claude and gpt models" or any(
+        token in normalized for token in _CLAUDE_GPT_TOKENS
+    ):
+        return (2, normalized)
+    if "gemini" in normalized:
+        return (0, normalized)
+    return (1, normalized)
 
 
 DEFAULT_DASHBOARD_URL = "http://localhost:8484"
@@ -201,8 +219,14 @@ def render_quota_status_markdown(dashboard_url: str = DEFAULT_DASHBOARD_URL) -> 
     """Render live IDE status pill alongside pool quota, lock, and gate Markdown tables."""
     pill = generate_ide_status_pill(dashboard_url=dashboard_url)
     quota_payload = build_quota_status_payload()
-    pools = quota_payload.get("pools", [])
-    locks = list_shared_model_locks(include_expired=False)
+    pools = sorted(
+        quota_payload.get("pools", []),
+        key=lambda item: _model_family_sort_key(str(item.get("model_family", ""))),
+    )
+    locks = sorted(
+        list_shared_model_locks(include_expired=False),
+        key=lambda item: _model_family_sort_key(str(item.get("model", ""))),
+    )
     sessions = list_active_sessions()
 
     lines: list[str] = [

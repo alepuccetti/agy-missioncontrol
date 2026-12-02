@@ -8,6 +8,7 @@ from typing import Any
 from rich.table import Table
 
 from agymissioncontrol.config import AppConfig, CreditConfig, CreditPolicy, CreditTrigger
+from agymissioncontrol.quota.locks import model_family_sort_key
 from agymissioncontrol.quota.models import ModelQuota, QuotaSnapshot, UsageTelemetry
 
 _STATUS_STYLES: dict[str, str] = {
@@ -99,7 +100,10 @@ def render_status_table(
     table.add_column("Status", no_wrap=True)
 
     credits_cell = _format_credits_cell(credit_cfg, credit_spend_usd)
-    for pool_name, mq in snapshot.models.items():
+    for pool_name, mq in sorted(
+        snapshot.models.items(),
+        key=lambda item: model_family_sort_key(item[0]),
+    ):
         rolling_cell = f"{mq.rolling_window_remaining_pct:.0f}%"
         rolling_reset = _format_reset_epoch(mq.rolling_reset_epoch, now)
         if mq.weekly_remaining_pct is not None:
@@ -136,7 +140,10 @@ def build_status_payload(
     """Build structured JSON payload for `agymissioncontrol status --json`."""
     credit_cfg = config.governor.credits
     models_out: dict[str, Any] = {}
-    for pool_name, mq in snapshot.models.items():
+    for pool_name, mq in sorted(
+        snapshot.models.items(),
+        key=lambda item: model_family_sort_key(item[0]),
+    ):
         data = mq.model_dump(mode="json")
         data["status"] = compute_pool_status(mq, credit_cfg, credit_spend_usd)
         models_out[pool_name] = data
