@@ -545,3 +545,64 @@ body {
     transition: none;
   }
 }
+
+/* Native Antigravity MCP App host theme & responsive layout overrides */
+[data-mcp-host="true"] {
+  --bg-base: var(--color-background-primary, #0f1117);
+  --bg-card: var(--color-background-secondary, #1a1d27);
+  --bg-elevated: var(--color-background-tertiary, #222633);
+  --border-subtle: var(--color-border-primary, #2d3139);
+  --border-strong: var(--color-border-secondary, #3d4350);
+  --text-primary: var(--color-text-primary, #f1f5f9);
+  --text-secondary: var(--color-text-secondary, #94a3b8);
+  --text-muted: var(--color-text-tertiary, #64748b);
+  --accent-active: var(--color-text-success, #10b981);
+  --accent-sleeping: var(--color-text-warning, #f59e0b);
+  --accent-locked: var(--color-text-danger, #f43f5e);
+  --accent-info: var(--color-text-info, #0ea5e9);
+}
+
+[data-mcp-host="true"][data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-mcp-host="true"][data-theme="light"] .btn-primary {
+  color: var(--accent-info);
+}
+
+[data-mcp-host="true"][data-theme="light"] .btn-wake {
+  color: var(--accent-active);
+}
+
+[data-mcp-host="true"][data-theme="light"] .btn-danger {
+  color: var(--accent-locked);
+}
+
+[data-mcp-host="true"][data-theme="light"] .btn-toggle-on,
+[data-mcp-host="true"][data-theme="light"] .badge-indigo {
+  color: var(--accent-indigo);
+}
+
+[data-mcp-host="true"] .cockpit-shell {
+  padding-block: 1rem 2rem;
+  padding-inline: 1rem;
+  gap: 1.125rem;
+}
+
+@media (max-width: 34rem) {
+  [data-mcp-host="true"] .cockpit-shell {
+    padding-block: 0.75rem 1.5rem;
+    padding-inline: 0.75rem;
+    gap: 1rem;
+  }
+
+  [data-mcp-host="true"] .kpi-strip {
+    grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+    gap: 0.625rem;
+  }
+
+  [data-mcp-host="true"] .pools-layout,
+  [data-mcp-host="true"] .sessions-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

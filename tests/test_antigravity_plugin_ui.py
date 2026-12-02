@@ -255,3 +255,30 @@ def test_ui_widget_sqlite_fallback_without_agymissioncontrol_package(
         assert "standalone-proj" in md
     finally:
         sys.modules.pop("standalone_ui_widget", None)
+
+
+def test_plugin_mcp_config_launcher_and_logo(tmp_path: Path) -> None:
+    manifest = json.loads((PLUGIN_DIR / "plugin.json").read_text(encoding="utf-8"))
+    assert manifest.get("logo") == "assets/logo.svg"
+
+    logo_path = PLUGIN_DIR / "assets" / "logo.svg"
+    assert logo_path.is_file()
+    assert "<svg" in logo_path.read_text(encoding="utf-8")
+
+    mcp_config = json.loads((PLUGIN_DIR / "mcp_config.json").read_text(encoding="utf-8"))
+    mc_server = mcp_config["mcpServers"]["missioncontrol"]
+    assert mc_server["command"] == "bash"
+    assert mc_server["args"] == ["${PLUGIN_ROOT}/scripts/mcp_launcher.sh"]
+
+    launcher = PLUGIN_DIR / "scripts" / "mcp_launcher.sh"
+    assert launcher.is_file()
+    assert os.access(launcher, os.X_OK)
+    assert "agymissioncontrol mcp" in launcher.read_text(encoding="utf-8")
+
+    package_mod = _load_module("package_plugin_mcp", PACKAGE_SCRIPT)
+    archive = package_mod.package_plugin(PLUGIN_DIR, tmp_path / "dist", "v1.0.0")
+    with tarfile.open(archive, "r:gz") as tar:
+        names = set(tar.getnames())
+        assert "agymissioncontrol-plugin/mcp_config.json" in names
+        assert "agymissioncontrol-plugin/scripts/mcp_launcher.sh" in names
+        assert "agymissioncontrol-plugin/assets/logo.svg" in names

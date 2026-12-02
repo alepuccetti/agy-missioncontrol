@@ -34,11 +34,12 @@ Run deterministic CLI checks rather than guessing quota availability:
      agymissioncontrol unlock <model>
      ```
 
-3. **Monitor, Wake, Stop & Cockpit Server:**
+3. **Monitor, Wake, Stop & Cockpit UI:**
+   - Open the native Antigravity **Mission Control** Quota Cockpit UI in the IDE side pane (`aux_pane`) or left sidebar (`global`) by calling the `open_dashboard` MCP tool (or clicking **Mission Control** in the side-pane `+` menu / sidebar).
    - List active/sleeping gates across repositories: `agymissioncontrol ps`
    - Wake a sleeping gate immediately to re-check `/usage`: `agymissioncontrol wake <target>` (or `--all`)
    - Terminate a gate cleanly: `agymissioncontrol stop <target>`
-   - Launch the local web Quota Cockpit: `agymissioncontrol dashboard --detach`
+   - Launch the standalone local web Quota Cockpit: `agymissioncontrol dashboard --detach`
 
 4. **Optional Task Planning Bootstrap:**
    - Only when bootstrapping a brand-new `TASKS.md` from an issue tracker, optionally invoke:

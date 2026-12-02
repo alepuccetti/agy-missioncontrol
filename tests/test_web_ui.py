@@ -60,3 +60,26 @@ def test_static_bundle_contains_alpine_endpoints_chart_and_theme() -> None:
 
     for color_hex in ("#0f1117", "#1a1d27", "#2d3139"):
         assert color_hex in css_chunks.lower()
+
+
+def test_compiled_mcp_app_single_file_bundle() -> None:
+    mcp_html_path = STATIC_DIR / "mcp" / "mcp-app.html"
+    assert mcp_html_path.is_file(), "Expected compiled single-file MCP App HTML in static/mcp/"
+    size_bytes = mcp_html_path.stat().st_size
+    assert 0 < size_bytes < 10 * 1024 * 1024
+
+    html = mcp_html_path.read_text(encoding="utf-8")
+    assert "<script" in html
+    assert "<style" in html
+    assert "./assets/" not in html
+    assert 'data-mcp-host="true"' in html
+    assert 'x-data="quotaCockpit"' not in html
+    assert "Mission Control Cockpit" in html
+
+    for tool_name in (
+        "get_cockpit_snapshot",
+        "wake_gate_session",
+        "stop_gate_session",
+        "clear_model_lock",
+    ):
+        assert tool_name in html

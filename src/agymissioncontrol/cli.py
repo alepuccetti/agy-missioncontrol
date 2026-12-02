@@ -69,6 +69,7 @@ from agymissioncontrol.registry import (
 )
 from agymissioncontrol.ui import (
     run_dashboard_server,
+    run_mcp_server,
     spawn_detached_dashboard,
     stop_detached_dashboard,
 )
@@ -857,6 +858,12 @@ def dashboard(
     except OSError as exc:
         typer.echo(f"Error starting dashboard server on port {port}: {exc}", err=True)
         raise typer.Exit(code=1) from exc
+
+
+@app.command()
+def mcp() -> None:
+    """Run the Antigravity MCP App server over stdio (JSON-RPC 2.0)."""
+    run_mcp_server()
 
 
 if __name__ == "__main__":
