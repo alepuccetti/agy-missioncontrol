@@ -263,7 +263,13 @@ def test_plugin_mcp_config_launcher_and_logo(tmp_path: Path) -> None:
 
     logo_path = PLUGIN_DIR / "assets" / "logo.svg"
     assert logo_path.is_file()
-    assert "<svg" in logo_path.read_text(encoding="utf-8")
+    logo_svg = logo_path.read_text(encoding="utf-8")
+    assert "<svg" in logo_svg
+    assert 'viewBox="0 0 1024 1024"' in logo_svg
+    assert "split-delta-mask" in logo_svg
+
+    readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "plugin/assets/logo.svg" in readme_text
 
     mcp_config = json.loads((PLUGIN_DIR / "mcp_config.json").read_text(encoding="utf-8"))
     mc_server = mcp_config["mcpServers"]["missioncontrol"]
