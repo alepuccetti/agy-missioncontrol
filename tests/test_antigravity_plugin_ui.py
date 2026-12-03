@@ -13,6 +13,7 @@ from types import ModuleType
 import pytest
 import yaml
 
+from agymissioncontrol import __version__
 from agymissioncontrol.quota.ledger import record_quota_snapshots
 from agymissioncontrol.quota.locks import set_shared_model_lock
 from agymissioncontrol.quota.models import QuotaSnapshotRecord
@@ -260,7 +261,7 @@ def test_ui_widget_sqlite_fallback_without_agymissioncontrol_package(
 def test_plugin_mcp_config_launcher_and_logo(tmp_path: Path) -> None:
     manifest = json.loads((PLUGIN_DIR / "plugin.json").read_text(encoding="utf-8"))
     assert manifest.get("logo") == "assets/logo.svg"
-    assert manifest.get("version") == "0.2.0"
+    assert manifest.get("version") == __version__
 
     logo_path = PLUGIN_DIR / "assets" / "logo.svg"
     assert logo_path.is_file()

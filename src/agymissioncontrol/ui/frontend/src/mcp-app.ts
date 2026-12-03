@@ -557,7 +557,7 @@ function render(): void {
 }
 
 async function main(): Promise<void> {
-  const app = new App({ name: "Mission Control", version: "0.2.0" }, {});
+  const app = new App({ name: "Mission Control", version: "0.3.0" }, {});
 
   const callServerSnapshot = async (): Promise<void> => {
     if (state.isRefreshing) {
