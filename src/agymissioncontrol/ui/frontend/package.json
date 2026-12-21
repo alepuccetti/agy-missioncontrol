@@ -9,14 +9,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
     "alpinejs": "^3.17.6",
-    "lucide": "^1.87.0"
+    "lucide": "^1.94.0"
   },
   "devDependencies": {
     "@types/alpinejs": "^3.13.10",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
     "vite-plugin-singlefile": "^2.3.4"
   }
 }
